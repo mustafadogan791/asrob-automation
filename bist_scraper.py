@@ -8,12 +8,13 @@ hisselerde Yahoo veri vermezse tarih doğrulamalı Bigpara'yı yedek kullanır.
 import argparse
 import os
 import time
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 import requests
 import yfinance as yf
 from zoneinfo import ZoneInfo
 from supabase import create_client, Client
 from price_integrity import PriceQuote, extract_bigpara_quotes
+from poll_calendar import upcoming_business_days
 
 # Supabase
 SUPABASE_URL = os.getenv("SUPABASE_URL")
@@ -193,14 +194,6 @@ def create_daily_polls(date_str: str):
 # ANA FONKSIYON
 # ============================================================
 
-def next_business_day(day):
-    """Resmi tatiller hariç bir sonraki hafta içini döndür."""
-    candidate = day + timedelta(days=1)
-    while candidate.weekday() >= 5:
-        candidate += timedelta(days=1)
-    return candidate
-
-
 def fetch_and_store_prices(date_str: str):
     """Kapanış fiyatlarını çek ve günlük fiyat tablosuna kaydet."""
     print(f"\n{'='*60}")
@@ -253,9 +246,13 @@ def main(mode: str, requested_date: str | None = None):
         fetch_and_store_prices(today_str)
 
     if mode in ('polls', 'all'):
-        poll_date = next_business_day(today)
-        create_daily_polls(poll_date.isoformat())
-        print(f"✅ {poll_date.isoformat()} işlem günü anketleri hazır")
+        poll_dates = upcoming_business_days(today, count=5)
+        for poll_date in poll_dates:
+            create_daily_polls(poll_date.isoformat())
+        print(
+            "✅ Önümüzdeki işlem günü anketleri hazır: "
+            + ", ".join(day.isoformat() for day in poll_dates)
+        )
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()

@@ -25,6 +25,7 @@ from notification_content import (
     VOTING_CLOSING_BODY,
     VOTING_CLOSING_TITLE,
 )
+from notification_schedule import is_notification_time
 
 load_dotenv()
 
@@ -243,6 +244,14 @@ if __name__ == "__main__":
         required=True,
     )
     args = parser.parse_args()
+
+    force_notification = os.getenv("FORCE_NOTIFICATION", "").lower() == "true"
+    if not force_notification and not is_notification_time(args.type):
+        print(
+            f"{args.type} bildirimi zaman penceresi dışında kaldığı için "
+            "gönderilmedi."
+        )
+        raise SystemExit(0)
 
     if args.type == "market_close":
         notify_market_close()

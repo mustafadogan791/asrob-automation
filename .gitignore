@@ -3,3 +3,27 @@ venv/
 firebase-credentials.json
 __pycache__/
 *.pyc
+
+# Accidental Flutter workspace copies and generated artifacts
+/.dart_tool/
+/.flutter-plugins-dependencies
+/.idea/
+/.metadata
+/android/
+/assets/
+/build/
+/ios/
+/lib/
+/linux/
+/macos/
+/web/
+/windows/
+/pubspec.lock
+/pubspec.yaml
+/devtools_options.yaml
+/firebase.json
+/analysis_options.yaml
+/*.jks
+/*.iml
+/flutter_*.png
+/FETCH_HEAD

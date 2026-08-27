@@ -45,6 +45,7 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           FIREBASE_CREDENTIALS_PATH: firebase-credentials.json
+          FORCE_NOTIFICATION: ${{ github.event_name == 'workflow_dispatch' }}
         run: python send_notification.py --type voting_closing
 
   settlement:
@@ -76,6 +77,7 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           FIREBASE_CREDENTIALS_PATH: firebase-credentials.json
+          FORCE_NOTIFICATION: ${{ github.event_name == 'workflow_dispatch' }}
         run: python send_notification.py --type results_ready
 
   price_backfill:
@@ -134,6 +136,7 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           FIREBASE_CREDENTIALS_PATH: firebase-credentials.json
+          FORCE_NOTIFICATION: ${{ github.event_name == 'workflow_dispatch' }}
         run: python send_notification.py --type poll_opened
 
   operations_alert:
