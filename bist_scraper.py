@@ -8,7 +8,7 @@ hisselerde Yahoo veri vermezse tarih doğrulamalı Bigpara'yı yedek kullanır.
 import argparse
 import os
 import time
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 import requests
 import yfinance as yf
 from zoneinfo import ZoneInfo
