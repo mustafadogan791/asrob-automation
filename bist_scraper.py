@@ -246,7 +246,9 @@ def main(mode: str, requested_date: str | None = None):
         fetch_and_store_prices(today_str)
 
     if mode in ('polls', 'all'):
-        poll_dates = upcoming_business_days(today, count=5)
+        # Supabase pg_cron normal akışta yalnızca sonraki işlem gününü açar.
+        # Bu komut sadece elle yedek olarak çalıştırıldığında aynı davranışı korur.
+        poll_dates = upcoming_business_days(today, count=1)
         for poll_date in poll_dates:
             create_daily_polls(poll_date.isoformat())
         print(
