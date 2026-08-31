@@ -2,11 +2,9 @@ name: AsroB Automation
 
 on:
   schedule:
-    # Türkiye saati: hafta içi 09:20, 18:25 ve 18:40 (UTC+3).
-    # Anket oluşturma Supabase pg_cron tarafından 18:20'de yapılır.
-    - cron: '20 6 * * 1-5'
+    # Türkiye saati: hafta içi 18:25 (UTC+3).
+    # Anket oluşturma ve 09:20/18:40 bildirimleri Supabase pg_cron tarafından yürütülür.
     - cron: '25 15 * * 1-5'
-    - cron: '40 15 * * 1-5'
   workflow_dispatch:
     inputs:
       task:
@@ -29,24 +27,19 @@ jobs:
   voting_warning:
     runs-on: ubuntu-latest
     if: >-
-      github.event.schedule == '20 6 * * 1-5' ||
-      (github.event_name == 'workflow_dispatch' && inputs.task == 'voting_warning')
+      github.event_name == 'workflow_dispatch' && inputs.task == 'voting_warning'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - name: Install dependencies
-        run: pip install -r requirements.txt
-      - name: Write Firebase credentials
-        run: echo '${{ secrets.FIREBASE_CREDENTIALS_JSON }}' > firebase-credentials.json
       - name: Send voting closing reminder
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          FIREBASE_CREDENTIALS_PATH: firebase-credentials.json
-          FORCE_NOTIFICATION: ${{ github.event_name == 'workflow_dispatch' }}
-        run: python send_notification.py --type voting_closing
+        run: |
+          curl --fail-with-body --silent --show-error \
+            -X POST "$SUPABASE_URL/rest/v1/rpc/invoke_asrob_notification" \
+            -H "apikey: $SUPABASE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{"p_type":"voting_closing","p_result_date":null}'
 
   settlement:
     runs-on: ubuntu-latest
@@ -70,15 +63,17 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: python daily_scoring.py
-      - name: Write Firebase credentials
-        run: echo '${{ secrets.FIREBASE_CREDENTIALS_JSON }}' > firebase-credentials.json
       - name: Send result notifications
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          FIREBASE_CREDENTIALS_PATH: firebase-credentials.json
-          FORCE_NOTIFICATION: ${{ github.event_name == 'workflow_dispatch' }}
-        run: python send_notification.py --type results_ready
+        run: |
+          curl --fail-with-body --silent --show-error \
+            -X POST "$SUPABASE_URL/rest/v1/rpc/invoke_asrob_notification" \
+            -H "apikey: $SUPABASE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{"p_type":"results_ready","p_result_date":null}'
 
   price_backfill:
     runs-on: ubuntu-latest
@@ -119,24 +114,19 @@ jobs:
   poll_announcement:
     runs-on: ubuntu-latest
     if: >-
-      github.event.schedule == '40 15 * * 1-5' ||
-      (github.event_name == 'workflow_dispatch' && inputs.task == 'poll_announcement')
+      github.event_name == 'workflow_dispatch' && inputs.task == 'poll_announcement'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - name: Install dependencies
-        run: pip install -r requirements.txt
-      - name: Write Firebase credentials
-        run: echo '${{ secrets.FIREBASE_CREDENTIALS_JSON }}' > firebase-credentials.json
       - name: Send new poll notifications
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          FIREBASE_CREDENTIALS_PATH: firebase-credentials.json
-          FORCE_NOTIFICATION: ${{ github.event_name == 'workflow_dispatch' }}
-        run: python send_notification.py --type poll_opened
+        run: |
+          curl --fail-with-body --silent --show-error \
+            -X POST "$SUPABASE_URL/rest/v1/rpc/invoke_asrob_notification" \
+            -H "apikey: $SUPABASE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{"p_type":"poll_opened","p_result_date":null}'
 
   operations_alert:
     runs-on: ubuntu-latest
