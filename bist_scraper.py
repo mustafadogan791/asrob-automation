@@ -234,7 +234,35 @@ def fetch_and_store_prices(date_str: str):
         raise RuntimeError('Hiçbir kapanış fiyatı alınamadı; puanlama durduruldu.')
 
 
-def main(mode: str, requested_date: str | None = None):
+def main(
+    mode: str,
+    requested_date: str | None = None,
+    start_date: str | None = None,
+    end_date: str | None = None,
+):
+    if start_date or end_date:
+        if mode != 'prices':
+            raise ValueError('Tarih aralığı yalnızca prices modu ile kullanılabilir.')
+        if not start_date or not end_date:
+            raise ValueError('--start-date ve --end-date birlikte verilmelidir.')
+        first_day = date.fromisoformat(start_date)
+        last_day = date.fromisoformat(end_date)
+        if first_day > last_day:
+            raise ValueError('Başlangıç tarihi bitiş tarihinden sonra olamaz.')
+
+        current_day = first_day
+        processed_days = []
+        while current_day <= last_day:
+            if current_day.weekday() < 5:
+                fetch_and_store_prices(current_day.isoformat())
+                processed_days.append(current_day.isoformat())
+            current_day += timedelta(days=1)
+        print(
+            '✅ Fiyat aralığı tamamlandı: '
+            + ', '.join(processed_days)
+        )
+        return
+
     today = (
         date.fromisoformat(requested_date)
         if requested_date
@@ -268,5 +296,13 @@ if __name__ == "__main__":
         '--date',
         help='Fiyat geri doldurma testi için hedef işlem günü (YYYY-MM-DD).',
     )
+    parser.add_argument(
+        '--start-date',
+        help='Fiyat geri doldurma aralığının ilk günü (YYYY-MM-DD).',
+    )
+    parser.add_argument(
+        '--end-date',
+        help='Fiyat geri doldurma aralığının son günü (YYYY-MM-DD).',
+    )
     args = parser.parse_args()
-    main(args.mode, args.date)
+    main(args.mode, args.date, args.start_date, args.end_date)

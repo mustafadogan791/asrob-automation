@@ -22,7 +22,11 @@ on:
           - poll_opening
           - poll_announcement
       backfill_date:
-        description: price_backfill için işlem günü (YYYY-MM-DD)
+        description: price_backfill için işlem günü veya aralık başlangıcı (YYYY-MM-DD)
+        required: false
+        type: string
+      backfill_end_date:
+        description: İsteğe bağlı aralık bitişi (YYYY-MM-DD)
         required: false
         type: string
 
@@ -112,7 +116,15 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           BACKFILL_DATE: ${{ inputs.backfill_date }}
-        run: python bist_scraper.py --mode prices --date "$BACKFILL_DATE"
+          BACKFILL_END_DATE: ${{ inputs.backfill_end_date }}
+        run: |
+          if [ -n "$BACKFILL_END_DATE" ]; then
+            python bist_scraper.py --mode prices \
+              --start-date "$BACKFILL_DATE" \
+              --end-date "$BACKFILL_END_DATE"
+          else
+            python bist_scraper.py --mode prices --date "$BACKFILL_DATE"
+          fi
 
   poll_opening:
     runs-on: ubuntu-latest
