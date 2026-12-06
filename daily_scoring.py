@@ -13,6 +13,7 @@ from scoring_rules import (
     streak_multiplier,
 )
 from price_integrity import same_price_series
+from settlement_calendar import latest_closed_business_day
 
 # Environment Variables
 SUPABASE_URL = os.getenv("SUPABASE_URL")
@@ -97,7 +98,7 @@ def sync_user_streaks(states, user_ids, result_date):
 
 def process_daily_predictions(result_date=None):
     """Hedef işlem gününün kapanmış anketlerini idempotent biçimde puanla."""
-    target_day = result_date or datetime.now(ISTANBUL_TZ).date()
+    target_day = result_date or latest_closed_business_day()
     target_date = datetime.combine(target_day, datetime.min.time())
     target_date_str = target_day.isoformat()
     
@@ -264,11 +265,13 @@ def process_daily_predictions(result_date=None):
         print(f"\n{'='*60}")
         print(f"🎉 {processed_count} tahmin işlendi, {skipped_count} tahmin atlandı!")
         print(f"{'='*60}\n")
+        return processed_count, settled_duels
         
     except Exception as e:
         print(f"❌ Hata: {e}")
         import traceback
         traceback.print_exc()
+        raise
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
@@ -278,4 +281,9 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
     result_date = datetime.fromisoformat(args.date).date() if args.date else None
-    process_daily_predictions(result_date)
+    processed_count, settled_duels = process_daily_predictions(result_date)
+    github_output = os.getenv('GITHUB_OUTPUT')
+    if github_output:
+        with open(github_output, 'a', encoding='utf-8') as output:
+            changed = processed_count > 0 or settled_duels > 0
+            output.write(f"results_changed={str(changed).lower()}\n")

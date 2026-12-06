@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo
 from supabase import create_client, Client
 from price_integrity import PriceQuote, extract_bigpara_quotes
 from poll_calendar import upcoming_business_days
+from settlement_calendar import latest_closed_business_day
 
 # Supabase
 SUPABASE_URL = os.getenv("SUPABASE_URL")
@@ -63,6 +64,8 @@ STOCKS = [
     'GARAN', 'HALKB', 'ISCTR', 'TSKB', 'TURSG', 'SISE', 'VAKBN', 'TTKOM',
     'ULKER', 'VESTL', 'YKBNK', 'ZOREN',
 ]
+
+EXPECTED_PRICE_COUNT = len(BENCHMARKS) + len(STOCKS)
 
 # ============================================================
 # FİYAT ÇEKME (Tarih doğrulamalı Yahoo + hisselerde Bigpara yedeği)
@@ -212,8 +215,11 @@ def fetch_and_store_prices(date_str: str):
             print(f"  ❌ {symbol}: Fiyat bulunamadı")
 
     print(f"\n🎉 Fiyat çekme tamamlandı: {success} başarılı, {fail} başarısız")
-    if success == 0:
-        raise RuntimeError('Hiçbir kapanış fiyatı alınamadı; puanlama durduruldu.')
+    if success != EXPECTED_PRICE_COUNT:
+        raise RuntimeError(
+            f'Fiyat seti eksik: {success}/{EXPECTED_PRICE_COUNT}. '
+            'Puanlama ve bildirim durduruldu; telafi çalışması yeniden deneyecek.'
+        )
 
 
 def main(
@@ -248,7 +254,7 @@ def main(
     today = (
         date.fromisoformat(requested_date)
         if requested_date
-        else datetime.now(ISTANBUL_TZ).date()
+        else latest_closed_business_day()
     )
     today_str = today.isoformat()
 

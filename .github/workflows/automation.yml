@@ -5,6 +5,9 @@ on:
     # Türkiye saati: hafta içi 18:40 (UTC+3).
     # Anket oluşturma ve 09:20/18:40 bildirimleri Supabase pg_cron tarafından yürütülür.
     - cron: '40 15 * * 1-5'
+    # Ana çalışma gecikirse ertesi sabah son işlem gününü ücretsiz telafi et.
+    # Türkiye saati: salı-cumartesi 07:30 (UTC+3).
+    - cron: '30 4 * * 2-6'
     # GitHub, 60 gün depo hareketi olmazsa zamanlanmış işleri kapatır.
     # Aylık bakım çalışması küçük bir commit oluşturarak bunu önler.
     - cron: '0 9 1 * *'
@@ -69,6 +72,7 @@ jobs:
     runs-on: ubuntu-latest
     if: >-
       github.event.schedule == '40 15 * * 1-5' ||
+      github.event.schedule == '30 4 * * 2-6' ||
       (github.event_name == 'workflow_dispatch' && inputs.task == 'settlement')
     steps:
       - uses: actions/checkout@v4
@@ -77,27 +81,35 @@ jobs:
           python-version: '3.11'
       - name: Install dependencies
         run: pip install -r requirements.txt
-      - name: Fetch today's BIST closing prices
+      - name: Resolve latest closed BIST session
+        id: settlement_date
+        run: echo "date=$(python settlement_calendar.py)" >> "$GITHUB_OUTPUT"
+      - name: Fetch verified BIST closing prices
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: python bist_scraper.py --mode prices
-      - name: Score today's locked predictions
+          SETTLEMENT_DATE: ${{ steps.settlement_date.outputs.date }}
+        run: python bist_scraper.py --mode prices --date "$SETTLEMENT_DATE"
+      - name: Score locked predictions
+        id: scoring
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: python daily_scoring.py
+          SETTLEMENT_DATE: ${{ steps.settlement_date.outputs.date }}
+        run: python daily_scoring.py --date "$SETTLEMENT_DATE"
       - name: Send result notifications
+        if: steps.scoring.outputs.results_changed == 'true'
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SETTLEMENT_DATE: ${{ steps.settlement_date.outputs.date }}
         run: |
           curl --fail-with-body --silent --show-error \
             -X POST "$SUPABASE_URL/rest/v1/rpc/invoke_asrob_notification" \
             -H "apikey: $SUPABASE_KEY" \
             -H "Authorization: Bearer $SUPABASE_KEY" \
             -H "Content-Type: application/json" \
-            -d '{"p_type":"results_ready","p_result_date":null}'
+            -d "{\"p_type\":\"results_ready\",\"p_result_date\":\"$SETTLEMENT_DATE\"}"
 
   price_backfill:
     runs-on: ubuntu-latest
