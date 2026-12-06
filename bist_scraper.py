@@ -1,6 +1,6 @@
 """
 bist_scraper.py
-GitHub Actions ile her gün 18:30 Türkiye saatinde (15:30 UTC) çalışır.
+GitHub Actions ile her işlem günü 18:40 Türkiye saatinde (15:40 UTC) çalışır.
 BIST kapanışlarını tam işlem günü doğrulamasıyla Yahoo Finance'den çeker;
 hisselerde Yahoo veri vermezse tarih doğrulamalı Bigpara'yı yedek kullanır.
 """
@@ -290,7 +290,7 @@ if __name__ == "__main__":
         '--mode',
         choices=['prices', 'polls', 'all'],
         default='all',
-        help='18:25 prices, 18:30 polls; all yalnızca elle test içindir.',
+        help='18:40 prices; polls ayrı takvimle açılır; all yalnızca elle test içindir.',
     )
     parser.add_argument(
         '--date',

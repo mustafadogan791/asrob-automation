@@ -2,9 +2,9 @@ name: AsroB Automation
 
 on:
   schedule:
-    # Türkiye saati: hafta içi 18:25 (UTC+3).
+    # Türkiye saati: hafta içi 18:40 (UTC+3).
     # Anket oluşturma ve 09:20/18:40 bildirimleri Supabase pg_cron tarafından yürütülür.
-    - cron: '25 15 * * 1-5'
+    - cron: '40 15 * * 1-5'
     # GitHub, 60 gün depo hareketi olmazsa zamanlanmış işleri kapatır.
     # Aylık bakım çalışması küçük bir commit oluşturarak bunu önler.
     - cron: '0 9 1 * *'
@@ -68,7 +68,7 @@ jobs:
   settlement:
     runs-on: ubuntu-latest
     if: >-
-      github.event.schedule == '25 15 * * 1-5' ||
+      github.event.schedule == '40 15 * * 1-5' ||
       (github.event_name == 'workflow_dispatch' && inputs.task == 'settlement')
     steps:
       - uses: actions/checkout@v4
