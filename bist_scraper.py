@@ -46,9 +46,7 @@ ISTANBUL_TZ = ZoneInfo('Europe/Istanbul')
 # SEMBOLLER
 # ============================================================
 
-BENCHMARKS = ['XU100', 'XU030', 'XU050', 'XBANK', 'XUSIN', 'XELKT',
-               'XGIDA', 'XKAGT', 'XMESY', 'XTEKS', 'XUTEK', 'XUHIZ',
-               'XTRZM', 'XULAS', 'XILTM', 'XSGRT', 'XKMYA', 'XHOLD', 'XTAST']
+BENCHMARKS = ['XU100', 'XU030', 'XTUMY']
 
 STOCKS = [
     'AKBNK', 'AKSA', 'AKSEN', 'ALARK', 'ALTNY', 'ANSGR', 'AEFES', 'ARCLK',
@@ -153,23 +151,7 @@ def create_daily_polls(date_str: str):
     benchmarks = [
         {'symbol': 'XU100', 'name': 'BIST 100'},
         {'symbol': 'XU030', 'name': 'BIST 30'},
-        {'symbol': 'XU050', 'name': 'BIST 50'},
-        {'symbol': 'XBANK', 'name': 'Bankacılık'},
-        {'symbol': 'XUSIN', 'name': 'Sanayi'},
-        {'symbol': 'XELKT', 'name': 'Elektrik'},
-        {'symbol': 'XGIDA', 'name': 'Gıda'},
-        {'symbol': 'XKAGT', 'name': 'Kağıt'},
-        {'symbol': 'XMESY', 'name': 'Maden'},
-        {'symbol': 'XTEKS', 'name': 'Tekstil'},
-        {'symbol': 'XUTEK', 'name': 'Teknoloji'},
-        {'symbol': 'XUHIZ', 'name': 'Hizmetler'},
-        {'symbol': 'XTRZM', 'name': 'Turizm'},
-        {'symbol': 'XULAS', 'name': 'Ulaştırma'},
-        {'symbol': 'XILTM', 'name': 'İletişim'},
-        {'symbol': 'XSGRT', 'name': 'Sigorta'},
-        {'symbol': 'XKMYA', 'name': 'Kimya'},
-        {'symbol': 'XHOLD', 'name': 'Holding'},
-        {'symbol': 'XTAST', 'name': 'Taş Toprak'},
+        {'symbol': 'XTUMY', 'name': 'BIST Tüm-100'},
     ]
 
     benchmark_polls = [
