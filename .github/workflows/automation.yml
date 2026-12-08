@@ -32,6 +32,11 @@ on:
         description: İsteğe bağlı aralık bitişi (YYYY-MM-DD)
         required: false
         type: string
+      use_current_list:
+        description: Eski tarihi güncel BIST 100 listesiyle doldur
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -129,13 +134,18 @@ jobs:
           SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           BACKFILL_DATE: ${{ inputs.backfill_date }}
           BACKFILL_END_DATE: ${{ inputs.backfill_end_date }}
+          USE_CURRENT_LIST: ${{ inputs.use_current_list }}
         run: |
+          EXTRA_ARGS=""
+          if [ "$USE_CURRENT_LIST" = "true" ]; then
+            EXTRA_ARGS="--use-current-list"
+          fi
           if [ -n "$BACKFILL_END_DATE" ]; then
             python bist_scraper.py --mode prices \
               --start-date "$BACKFILL_DATE" \
-              --end-date "$BACKFILL_END_DATE"
+              --end-date "$BACKFILL_END_DATE" $EXTRA_ARGS
           else
-            python bist_scraper.py --mode prices --date "$BACKFILL_DATE"
+            python bist_scraper.py --mode prices --date "$BACKFILL_DATE" $EXTRA_ARGS
           fi
 
   poll_opening:

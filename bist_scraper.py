@@ -166,7 +166,7 @@ def create_daily_polls(date_str: str):
 # ANA FONKSIYON
 # ============================================================
 
-def fetch_and_store_prices(date_str: str):
+def fetch_and_store_prices(date_str: str, use_current_list: bool = False):
     """Kapanış fiyatlarını çek ve günlük fiyat tablosuna kaydet."""
     print(f"\n{'='*60}")
     print(f"🔄 BIST Kapanış Fiyatları - {date_str}")
@@ -176,7 +176,11 @@ def fetch_and_store_prices(date_str: str):
     if target_date.weekday() >= 5:
         raise ValueError(f'{date_str} işlem günü değil; fiyat yazılmadı.')
 
-    settlement_stocks = stocks_for_settlement_date(target_date)
+    settlement_stocks = (
+        CURRENT_BIST100_STOCKS
+        if use_current_list
+        else stocks_for_settlement_date(target_date)
+    )
     all_symbols = (
         [(symbol, 'benchmark') for symbol in BENCHMARKS]
         + [(symbol, 'stock') for symbol in settlement_stocks]
@@ -215,6 +219,7 @@ def main(
     requested_date: str | None = None,
     start_date: str | None = None,
     end_date: str | None = None,
+    use_current_list: bool = False,
 ):
     if start_date or end_date:
         if mode != 'prices':
@@ -230,7 +235,10 @@ def main(
         processed_days = []
         while current_day <= last_day:
             if current_day.weekday() < 5:
-                fetch_and_store_prices(current_day.isoformat())
+                fetch_and_store_prices(
+                    current_day.isoformat(),
+                    use_current_list=use_current_list,
+                )
                 processed_days.append(current_day.isoformat())
             current_day += timedelta(days=1)
         print(
@@ -247,7 +255,7 @@ def main(
     today_str = today.isoformat()
 
     if mode in ('prices', 'all'):
-        fetch_and_store_prices(today_str)
+        fetch_and_store_prices(today_str, use_current_list=use_current_list)
 
     if mode in ('polls', 'all'):
         # Supabase pg_cron normal akışta yalnızca sonraki işlem gününü açar.
@@ -280,5 +288,16 @@ if __name__ == "__main__":
         '--end-date',
         help='Fiyat geri doldurma aralığının son günü (YYYY-MM-DD).',
     )
+    parser.add_argument(
+        '--use-current-list',
+        action='store_true',
+        help='Eski bir tarihi güncel BIST 100 bileşenleriyle geri doldur.',
+    )
     args = parser.parse_args()
-    main(args.mode, args.date, args.start_date, args.end_date)
+    main(
+        args.mode,
+        args.date,
+        args.start_date,
+        args.end_date,
+        args.use_current_list,
+    )
