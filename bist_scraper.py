@@ -16,6 +16,7 @@ from supabase import create_client, Client
 from price_integrity import PriceQuote, extract_bigpara_quotes
 from poll_calendar import upcoming_business_days
 from settlement_calendar import latest_closed_business_day
+from bist_constituents import CURRENT_BIST100_STOCKS, stocks_for_settlement_date
 
 # Supabase
 SUPABASE_URL = os.getenv("SUPABASE_URL")
@@ -49,21 +50,7 @@ ISTANBUL_TZ = ZoneInfo('Europe/Istanbul')
 
 BENCHMARKS = ['XU100', 'XU030', 'XTUMY']
 
-STOCKS = [
-    'AKBNK', 'AKSA', 'AKSEN', 'ALARK', 'ALTNY', 'ANSGR', 'AEFES', 'ARCLK',
-    'ASELS', 'ASTOR', 'BALSU', 'BTCIM', 'BSOKE', 'BERA', 'BIMAS', 'BRSAN',
-    'BRYAT', 'CCOLA', 'CVKMD', 'CWENE', 'CANTE', 'CIMSA', 'DAPGM', 'DSTKF',
-    'DOHOL', 'DOAS', 'EFOR', 'ECILC', 'EKGYO', 'ENJSA', 'ENERY', 'ENKAI',
-    'EREGL', 'ESEN', 'EUREN', 'EUPWR', 'FENER', 'FROTO', 'GSRAY', 'GENIL',
-    'GESAN', 'GRTHO', 'GUBRF', 'GLRMK', 'GRSEL', 'SAHOL', 'HEKTS', 'IEYHO',
-    'ISMEN', 'IZENR', 'KRDMD', 'KTLEV', 'KLRHO', 'KCHOL', 'KUYAS', 'MAGEN',
-    'MAVI', 'MIATK', 'MGROS', 'MPARK', 'OBAMS', 'ODAS', 'ODINE', 'OTKAR',
-    'OYAKC', 'PASEU', 'PSGYO', 'PAHOL', 'PATEK', 'PGSUS', 'PETKM', 'QUAGR',
-    'RALYH', 'REEDR', 'SARKY', 'SASA', 'SKBNK', 'SOKM', 'TAVHL', 'TKFEN',
-    'TOASO', 'TRMET', 'TRENJ', 'TUKAS', 'TCELL', 'TUPRS', 'TRALT', 'THYAO',
-    'GARAN', 'HALKB', 'ISCTR', 'TSKB', 'TURSG', 'SISE', 'VAKBN', 'TTKOM',
-    'ULKER', 'VESTL', 'YKBNK', 'ZOREN',
-]
+STOCKS = CURRENT_BIST100_STOCKS
 
 EXPECTED_PRICE_COUNT = len(BENCHMARKS) + len(STOCKS)
 
@@ -189,9 +176,10 @@ def fetch_and_store_prices(date_str: str):
     if target_date.weekday() >= 5:
         raise ValueError(f'{date_str} işlem günü değil; fiyat yazılmadı.')
 
+    settlement_stocks = stocks_for_settlement_date(target_date)
     all_symbols = (
         [(symbol, 'benchmark') for symbol in BENCHMARKS]
-        + [(symbol, 'stock') for symbol in STOCKS]
+        + [(symbol, 'stock') for symbol in settlement_stocks]
     )
     success = 0
     fail = 0
