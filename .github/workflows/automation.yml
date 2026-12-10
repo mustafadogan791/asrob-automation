@@ -5,6 +5,11 @@ on:
     # Türkiye saati: hafta içi 18:40 (UTC+3).
     # Anket oluşturma ve 09:20/18:40 bildirimleri Supabase pg_cron tarafından yürütülür.
     - cron: '40 15 * * 1-5'
+    # GitHub zamanlanmış işleri yoğunlukta geciktirebildiği veya atlayabildiği için
+    # aynı idempotent kapanış işi akşam boyunca farklı dakikalarda yeniden denenir.
+    # İlk başarılı denemeden sonra fiyat seti doğrulanır ve tekrar indirilmez.
+    # Türkiye saati: 19:17, 20:17, 21:17 ve 22:17.
+    - cron: '17 16-19 * * 1-5'
     # Ana çalışma gecikirse ertesi sabah son işlem gününü ücretsiz telafi et.
     # Türkiye saati: salı-cumartesi 07:30 (UTC+3).
     - cron: '30 4 * * 2-6'
@@ -77,6 +82,7 @@ jobs:
     runs-on: ubuntu-latest
     if: >-
       github.event.schedule == '40 15 * * 1-5' ||
+      github.event.schedule == '17 16-19 * * 1-5' ||
       github.event.schedule == '30 4 * * 2-6' ||
       (github.event_name == 'workflow_dispatch' && inputs.task == 'settlement')
     steps:
@@ -89,12 +95,39 @@ jobs:
       - name: Resolve latest closed BIST session
         id: settlement_date
         run: echo "date=$(python settlement_calendar.py)" >> "$GITHUB_OUTPUT"
-      - name: Fetch verified BIST closing prices
+      - name: Check whether the closing-price set is already complete
+        id: price_state
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           SETTLEMENT_DATE: ${{ steps.settlement_date.outputs.date }}
-        run: python bist_scraper.py --mode prices --date "$SETTLEMENT_DATE"
+        run: |
+          python settlement_guard.py --date "$SETTLEMENT_DATE" \
+            --github-output "$GITHUB_OUTPUT"
+      - name: Fetch verified BIST closing prices
+        if: steps.price_state.outputs.complete != 'true'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SETTLEMENT_DATE: ${{ steps.settlement_date.outputs.date }}
+        run: |
+          for attempt in 1 2 3; do
+            if python bist_scraper.py --mode prices --date "$SETTLEMENT_DATE"; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "Fiyat seti üç denemede tamamlanamadı."
+              exit 1
+            fi
+            echo "Fiyat seti eksik; 120 saniye sonra yeniden deneniyor ($attempt/3)."
+            sleep 120
+          done
+      - name: Verify the complete closing-price set
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SETTLEMENT_DATE: ${{ steps.settlement_date.outputs.date }}
+        run: python settlement_guard.py --date "$SETTLEMENT_DATE" --require-complete
       - name: Score locked predictions
         id: scoring
         env:
