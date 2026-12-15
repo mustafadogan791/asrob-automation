@@ -82,3 +82,30 @@ def extract_bigpara_quotes(value: Any, symbol: str) -> list[PriceQuote]:
         for child in value:
             quotes.extend(extract_bigpara_quotes(child, symbol))
     return quotes
+
+
+def extract_borsa_current_before_quote(
+    value: Any,
+    symbol: str,
+    target_date: date,
+) -> PriceQuote | None:
+    """Extract an exact-date index close from Borsa Istanbul's public response."""
+    if not isinstance(value, dict) or value.get('status') != 'success':
+        return None
+
+    data = value.get('data')
+    if not isinstance(data, dict) or str(data.get('code', '')).upper() != symbol.upper():
+        return None
+
+    # During the session ``current`` is today's live index value, while
+    # ``before`` is the previous close. Accept either only when its own date
+    # exactly matches the settlement date.
+    for key in ('current', 'before'):
+        record = data.get(key)
+        if not isinstance(record, dict):
+            continue
+        as_of_date = parse_provider_date(record.get('lastCalculatedDate'))
+        price = to_float(record.get('value'))
+        if as_of_date == target_date and price is not None and price > 0:
+            return PriceQuote(price, 'borsa_istanbul', as_of_date)
+    return None

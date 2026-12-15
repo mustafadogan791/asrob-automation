@@ -13,7 +13,11 @@ import requests
 import yfinance as yf
 from zoneinfo import ZoneInfo
 from supabase import create_client, Client
-from price_integrity import PriceQuote, extract_bigpara_quotes
+from price_integrity import (
+    PriceQuote,
+    extract_bigpara_quotes,
+    extract_borsa_current_before_quote,
+)
 from poll_calendar import upcoming_business_days
 from settlement_calendar import latest_closed_business_day
 from bist_constituents import CURRENT_BIST100_STOCKS, stocks_for_settlement_date
@@ -29,6 +33,10 @@ supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 BIGPARA_DETAIL_URL = (
     "https://bigpara.hurriyet.com.tr/api/v1/borsa/hisseyuzeysel/{symbol}"
+)
+BORSA_CURRENT_BEFORE_URL = (
+    "https://www.borsaistanbul.com/graphic.php"
+    "?veriTuru=current-before&indexCode={symbol}"
 )
 HTTP_TIMEOUT_SECONDS = 15
 
@@ -112,11 +120,48 @@ def fetch_yahoo_quote(symbol: str, target_date: date) -> PriceQuote | None:
         return None
 
 
+def fetch_borsa_istanbul_quote(
+    symbol: str,
+    target_date: date,
+) -> PriceQuote | None:
+    """Fetch an exact-date benchmark close from Borsa Istanbul."""
+    for attempt in range(1, 4):
+        try:
+            response = http.get(
+                BORSA_CURRENT_BEFORE_URL.format(symbol=symbol),
+                timeout=HTTP_TIMEOUT_SECONDS,
+            )
+            response.raise_for_status()
+            quote = extract_borsa_current_before_quote(
+                response.json(), symbol, target_date
+            )
+            if quote is not None:
+                return PriceQuote(round(quote.price, 4), quote.source, target_date)
+            print(
+                f"  ⚠️  {symbol}: Borsa Istanbul verisi "
+                f"{target_date} gunune ait degil"
+            )
+            return None
+        except (requests.RequestException, ValueError) as exc:
+            print(
+                f"  ⚠️  {symbol}: Borsa Istanbul deneme "
+                f"{attempt}/3 basarisiz ({exc})"
+            )
+            if attempt < 3:
+                time.sleep(attempt)
+    return None
+
+
 def fetch_price(symbol: str, kind: str, target_date: date) -> PriceQuote | None:
     """Prefer Yahoo's exact-date close; use dated Bigpara only as stock backup."""
     yahoo_quote = fetch_yahoo_quote(symbol, target_date)
     if yahoo_quote is not None:
         return yahoo_quote
+
+    if kind == 'benchmark':
+        borsa_quote = fetch_borsa_istanbul_quote(symbol, target_date)
+        if borsa_quote is not None:
+            return borsa_quote
 
     if kind == 'stock':
         bigpara_quote = fetch_bigpara_quote(symbol, target_date)

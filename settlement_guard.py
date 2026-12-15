@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 
 BENCHMARKS = {"XU100", "XU030", "XTUMY"}
-TRUSTED_SOURCES = {"yahoo_finance", "bigpara"}
+TRUSTED_SOURCES = {"yahoo_finance", "bigpara", "borsa_istanbul"}
 
 
 def expected_symbols(target_date: date) -> set[str]:
