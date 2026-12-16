@@ -227,19 +227,9 @@ jobs:
       - poll_announcement
     if: ${{ always() && contains(needs.*.result, 'failure') }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - name: Install dependencies
-        run: pip install -r requirements.txt
-      - name: Write Firebase credentials
-        run: echo '${{ secrets.FIREBASE_CREDENTIALS_JSON }}' > firebase-credentials.json
-      - name: Notify operator about automation failure
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          FIREBASE_CREDENTIALS_PATH: firebase-credentials.json
-          ADMIN_USERNAME: gilt
-          ALERT_BODY: "Bir otomasyon adımı başarısız oldu. GitHub Actions çalışmasını kontrol et: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-        run: python send_notification.py --type operations_alert
+      # Operasyon hatalari uygulamanin musteri bildirim kanalina asla gonderilmez.
+      # GitHub basarisiz calismayi kendi Actions arayuzu/e-postasi ile bildirir.
+      - name: Record workflow failure without customer push
+        run: |
+          echo "::error::AsroB otomasyon adimi basarisiz oldu."
+          echo "Calisma: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
