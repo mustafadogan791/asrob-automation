@@ -18,6 +18,7 @@ from price_integrity import (
     extract_bigpara_quotes,
     extract_borsa_current_before_quote,
 )
+from market_holidays import is_market_day
 from poll_calendar import upcoming_business_days
 from settlement_calendar import latest_closed_business_day
 from bist_constituents import CURRENT_BIST100_STOCKS, stocks_for_settlement_date
@@ -218,7 +219,7 @@ def fetch_and_store_prices(date_str: str, use_current_list: bool = False):
     print(f"{'='*60}\n")
 
     target_date = date.fromisoformat(date_str)
-    if target_date.weekday() >= 5:
+    if not is_market_day(target_date):
         raise ValueError(f'{date_str} işlem günü değil; fiyat yazılmadı.')
 
     settlement_stocks = (
@@ -279,7 +280,7 @@ def main(
         current_day = first_day
         processed_days = []
         while current_day <= last_day:
-            if current_day.weekday() < 5:
+            if is_market_day(current_day):
                 fetch_and_store_prices(
                     current_day.isoformat(),
                     use_current_list=use_current_list,

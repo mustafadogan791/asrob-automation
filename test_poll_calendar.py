@@ -17,6 +17,12 @@ class PollCalendarTests(unittest.TestCase):
             date(2026, 8, 31),
         )
 
+    def test_public_holidays_are_skipped(self):
+        # 31 Aralık 2026 Perşembe -> 1 Ocak Cuma tatil -> 4 Ocak Pazartesi.
+        self.assertEqual(next_business_day(date(2026, 12, 31)), date(2027, 1, 4))
+        # Ramazan Bayramı: 9-11 Mart 2027.
+        self.assertEqual(next_business_day(date(2027, 3, 8)), date(2027, 3, 12))
+
     def test_zero_count_returns_empty_list(self):
         self.assertEqual(upcoming_business_days(date(2026, 8, 27), 0), [])
 

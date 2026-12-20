@@ -14,6 +14,7 @@ from scoring_rules import (
 )
 from price_integrity import same_price_series
 from settlement_calendar import latest_closed_business_day
+from supabase_pages import fetch_all
 
 # Environment Variables
 SUPABASE_URL = os.getenv("SUPABASE_URL")
@@ -59,29 +60,16 @@ def calculate_hybrid_points(prediction, actual, vote_distribution, change_percen
 def load_streak_states():
     """Geçmiş sonuçlardan 10'luk blok serilerini idempotent biçimde kur."""
     states = {}
-    page_size = 1000
-    start = 0
-
-    while True:
-        response = supabase.table('prediction_results').select(
+    rows = fetch_all(
+        lambda: supabase.table('prediction_results').select(
             'user_id, poll_id, result_date, accuracy_level'
         ).gte(
             'result_date', SCORING_V2_START_DATE
-        ).order(
-            'result_date'
-        ).order(
-            'poll_id'
-        ).range(start, start + page_size - 1).execute()
-        rows = response.data or []
-
-        for row in rows:
-            user_id = row['user_id']
-            state = states.setdefault(user_id, StreakState())
-            state.add_prediction(row['accuracy_level'] == 'exact')
-
-        if len(rows) < page_size:
-            break
-        start += page_size
+        ).order('result_date').order('poll_id').order('user_id')
+    )
+    for row in rows:
+        state = states.setdefault(row['user_id'], StreakState())
+        state.add_prediction(row['accuracy_level'] == 'exact')
 
     return states
 
@@ -108,13 +96,13 @@ def process_daily_predictions(result_date=None):
     print(f"{'='*60}\n")
     
     try:
-        votes_response = supabase.table('votes').select(
-            '*, polls!inner(symbol, id, date)'
-        ).eq(
-            'polls.date', target_date_str
-        ).not_.is_('user_id', 'null').execute()
-        
-        votes = votes_response.data if votes_response.data else []
+        votes = fetch_all(
+            lambda: supabase.table('votes').select(
+                '*, polls!inner(symbol, id, date)'
+            ).eq(
+                'polls.date', target_date_str
+            ).not_.is_('user_id', 'null').order('id')
+        )
         votes.sort(key=lambda vote: (vote['user_id'], vote['polls']['id']))
         
         print(f"✅ {len(votes)} tahmin bulundu")
@@ -122,10 +110,11 @@ def process_daily_predictions(result_date=None):
         processed_count = 0
         skipped_count = 0
 
-        existing_response = supabase.table('prediction_results').select(
-            'user_id, poll_id'
-        ).eq('result_date', target_date_str).execute()
-        existing_result_rows = existing_response.data or []
+        existing_result_rows = fetch_all(
+            lambda: supabase.table('prediction_results').select(
+                'user_id, poll_id'
+            ).eq('result_date', target_date_str).order('user_id').order('poll_id')
+        )
         existing_results = {
             (row['user_id'], row['poll_id'])
             for row in existing_result_rows

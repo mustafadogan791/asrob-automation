@@ -26,5 +26,14 @@ class SettlementCalendarTests(unittest.TestCase):
         self.assertEqual(latest_closed_business_day(now).isoformat(), "2026-12-04")
 
 
+    def test_holiday_evening_keeps_previous_session(self):
+        now = datetime(2027, 1, 1, 18, 40, tzinfo=ISTANBUL)
+        self.assertEqual(latest_closed_business_day(now).isoformat(), "2026-12-31")
+
+    def test_monday_after_holiday_weekend(self):
+        now = datetime(2027, 1, 4, 7, 30, tzinfo=ISTANBUL)
+        self.assertEqual(latest_closed_business_day(now).isoformat(), "2026-12-31")
+
+
 if __name__ == "__main__":
     unittest.main()
